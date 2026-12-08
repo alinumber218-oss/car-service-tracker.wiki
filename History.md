@@ -244,6 +244,70 @@ python3 scripts/history/history.py render
 
 **Result:** Preview on your servers first; send me any error message (never a token).
 
+### S03-09 core-service tests build shared-types first
+
+*2026-12-07 · Fixed · milestone 03 Code fixes and tests · work item: Fix shared-types so Docker builds work*
+
+services/core-service now has a pretest script that compiles libs/shared-types before Jest runs. shared-types points main and types at dist/, which is gitignored, so on a fresh clone ts-jest could not resolve @car-tracker/shared-types and all 8 publisher tests failed with TS2307. The integration test mocks the publisher, which hid the problem for the other suites.
+
+**Why:** Tests must pass on a fresh clone and in CI without a manual build step.
+
+**Files**
+
+- `services/core-service/package.json`
+
+**Commands**
+
+you ran: before: core-service 8 failed, 48 passed
+
+```
+./scripts/test.sh
+```
+
+you ran: adds the pretest line
+
+```
+git apply 01-core-pretest.patch
+```
+
+you ran: after: auth-service 26/26, core-service 56/56
+
+```
+./scripts/test.sh
+```
+
+**Problems and fixes**
+
+- The first run reported 8 empty failures; the cause (TS2307) was only visible in the coverage output.
+
+**Result:** core-service: 5 suites, 56 tests pass; publisher.ts now appears in coverage (89%).
+
+### S03-10 CI image really on Node 24
+
+*2026-12-07 · Fixed · milestone 03 Code fixes and tests · work item: Upgrade Node 20 to a supported version*
+
+S03-07 recorded CI as node:24-alpine, but .gitlab-ci.yml still had node:20-alpine, so CI tested on Node 20 while the Dockerfiles ship Node 24. NODE_IMAGE is now node:24-alpine.
+
+**Why:** CI should test on the Node version that is shipped.
+
+**Files**
+
+- `.gitlab-ci.yml`
+
+**Commands**
+
+you ran: found node:20-alpine
+
+```
+grep -n 'node:' .gitlab-ci.yml
+```
+
+**Problems and fixes**
+
+- The change listed in S03-07 was never in the repository; the entry was written from the delivered patch, not checked against the repo.
+
+**Result:** CI and Dockerfiles use the same Node major version.
+
 ## 02 Nexus (v0.2.0)
 
 ### S02-01 Nexus repositories, realms and accounts
